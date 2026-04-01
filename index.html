@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎰 行銷活動抽獎系統</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #002D37;
+    --surface: #003d4a;
+    --card: #004d5e;
+    --border: #006070;
+    --accent: #00DC87;
+    --accent2: #ff6b6b;
+    --accent3: #00b8d4;
+    --text: #e8f8f3;
+    --muted: #5fa898;
+    --glow: rgba(0, 220, 135, 0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans TC', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse at 20% 20%, rgba(0,220,135,0.07) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(0,184,212,0.06) 0%, transparent 50%);
+  }
+
+  /* Particle canvas */
+  #particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 40px 24px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  header .tag {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+    text-transform: uppercase;
+  }
+  header h1 {
+    font-size: clamp(32px, 6vw, 56px);
+    font-weight: 900;
+    line-height: 1.1;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent3) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  /* ===== SECTION TITLE ===== */
+  .section-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ===== INVENTORY PANEL ===== */
+  #inventory-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 32px;
+  }
+
+  #gifts-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+    min-height: 48px;
+  }
+
+  .gift-tag {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .gift-tag:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .gift-tag.zero { opacity: 0.35; }
+  .gift-tag .emoji { font-size: 22px; }
+  .gift-tag .info { display: flex; flex-direction: column; }
+  .gift-tag .name { font-size: 13px; font-weight: 700; }
+  .gift-tag .stock {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+  }
+  .gift-tag .stock.low { color: var(--accent2); }
+  .gift-tag .remove-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1;
+    padding: 0 2px;
+    border-radius: 4px;
+    transition: color 0.2s;
+  }
+  .gift-tag .remove-btn:hover { color: var(--accent2); }
+
+  /* Add gift form */
+  .add-gift-form {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .add-gift-form input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .add-gift-form input:focus { border-color: var(--accent); }
+  .add-gift-form input::placeholder { color: var(--muted); }
+  #inp-emoji { width: 80px; text-align: center; font-size: 20px; }
+  #inp-name { flex: 1; min-width: 120px; }
+  #inp-qty { width: 90px; }
+  .btn {
+    padding: 10px 22px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-accent {
+    background: var(--accent);
+    color: #0a0a0f;
+    box-shadow: 0 4px 16px rgba(245,200,66,0.25);
+  }
+  .btn-accent:hover { box-shadow: 0 4px 24px rgba(245,200,66,0.45); transform: translateY(-1px); }
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-ghost:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* ===== LOTTERY MACHINE ===== */
+  #lottery-section {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+
+  .machine-wrapper {
+    position: relative;
+    display: inline-block;
+    margin: 0 auto 32px;
+  }
+
+  .machine {
+    width: 280px;
+    height: 280px;
+    border-radius: 50%;
+    border: 3px solid var(--border);
+    background: var(--card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      0 0 0 8px var(--surface),
+      0 0 0 9px var(--border),
+      0 20px 60px rgba(0,0,0,0.5);
+    transition: box-shadow 0.3s;
+  }
+  .machine.spinning {
+    box-shadow:
+      0 0 0 8px var(--surface),
+      0 0 0 9px var(--accent),
+      0 0 60px var(--glow),
+      0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  .machine-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.1s;
+  }
+
+  .machine-slots {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 80px;
+    overflow: hidden;
+    position: relative;
+  }
+  .machine-slots .slot-track {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: transform 0.05s;
+  }
+  .slot-item {
+    height: 80px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .slot-item .s-emoji { font-size: 40px; line-height: 1; }
+  .slot-item .s-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .machine-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+  }
+
+  /* Decorative rings */
+  .ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    pointer-events: none;
+    animation: rotate 20s linear infinite;
+  }
+  .ring-1 { width: 340px; height: 340px; top: -32px; left: -32px; animation-duration: 25s; }
+  .ring-2 { width: 400px; height: 400px; top: -62px; left: -62px; animation-duration: 35s; animation-direction: reverse; }
+
+  @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  /* ===== DRAW BUTTON ===== */
+  .draw-btn-wrap {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  #draw-btn {
+    padding: 16px 48px;
+    font-size: 18px;
+    font-weight: 900;
+    border-radius: 50px;
+    background: linear-gradient(135deg, var(--accent), #00a864);
+    color: #0a0a0f;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 8px 32px rgba(245,200,66,0.35);
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+    letter-spacing: 1px;
+  }
+  #draw-btn:hover:not(:disabled) {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 12px 40px rgba(245,200,66,0.55);
+  }
+  #draw-btn:active:not(:disabled) { transform: scale(0.97); }
+  #draw-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #reset-btn {
+    padding: 14px 28px;
+    font-size: 14px;
+    border-radius: 50px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-weight: 700;
+  }
+  #reset-btn:hover { border-color: var(--accent3); color: var(--accent3); }
+
+  /* ===== RESULT DISPLAY ===== */
+  #result-area {
+    min-height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 40px;
+  }
+
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--accent);
+    border-radius: 16px;
+    padding: 24px 40px;
+    text-align: center;
+    box-shadow: 0 0 40px rgba(0,220,135,0.15);
+    animation: resultIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .result-card .r-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .result-card .r-emoji { font-size: 52px; line-height: 1.2; }
+  .result-card .r-name {
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--accent);
+    margin-top: 6px;
+  }
+  .result-card .r-remaining {
+    margin-top: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .no-gift-card {
+    background: var(--card);
+    border: 1px solid var(--accent2);
+    border-radius: 16px;
+    padding: 24px 40px;
+    text-align: center;
+    animation: resultIn 0.4s ease;
+  }
+  .no-gift-card .ng-emoji { font-size: 40px; }
+  .no-gift-card .ng-text { font-size: 16px; font-weight: 700; color: var(--accent2); margin-top: 8px; }
+
+  /* ===== HISTORY ===== */
+  #history-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+  }
+
+  #history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 280px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border-radius: 8px;
+    animation: slideIn 0.3s ease;
+    border-left: 3px solid var(--accent);
+  }
+  .history-item .h-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 28px;
+  }
+  .history-item .h-emoji { font-size: 20px; }
+  .history-item .h-name { font-size: 14px; font-weight: 700; flex: 1; }
+  .history-item .h-time {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .empty-history {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    padding: 24px 0;
+  }
+
+  /* ===== CONFETTI ===== */
+  .confetti-piece {
+    position: fixed;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 9999;
+    animation: confettiFall linear forwards;
+  }
+
+  /* ===== ANIMATIONS ===== */
+  @keyframes popIn {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  @keyframes resultIn {
+    from { transform: scale(0.7) translateY(20px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  @keyframes slideIn {
+    from { transform: translateX(-16px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-8px) rotate(-2deg); }
+    40% { transform: translateX(8px) rotate(2deg); }
+    60% { transform: translateX(-6px) rotate(-1deg); }
+    80% { transform: translateX(6px) rotate(1deg); }
+  }
+  @keyframes confettiFall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 8px var(--surface), 0 0 0 9px var(--accent), 0 0 20px var(--glow); }
+    50% { box-shadow: 0 0 0 8px var(--surface), 0 0 0 9px var(--accent), 0 0 60px var(--glow); }
+  }
+
+  /* ===== RWD — TABLET (≤768px) ===== */
+  @media (max-width: 768px) {
+    .container {
+      padding: 28px 16px 48px;
+    }
+
+    header {
+      margin-bottom: 32px;
+    }
+    header p {
+      font-size: 13px;
+      padding: 0 8px;
+    }
+
+    #inventory-panel {
+      padding: 20px 16px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+    }
+
+    #gifts-list {
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .gift-tag {
+      padding: 7px 10px;
+    }
+    .gift-tag .emoji { font-size: 18px; }
+    .gift-tag .name { font-size: 12px; }
+    .gift-tag .stock { font-size: 10px; }
+
+    .add-gift-form {
+      display: grid;
+      grid-template-columns: 72px 1fr 80px;
+      grid-template-rows: auto auto;
+      gap: 8px;
+    }
+    #inp-emoji { width: 100%; }
+    #inp-name { grid-column: 2 / 3; }
+    #inp-qty  { grid-column: 3 / 4; width: 100%; }
+    .add-gift-form .btn-accent { grid-column: 1 / 3; }
+    .add-gift-form .btn-ghost  { grid-column: 3 / 4; padding: 10px 8px; font-size: 12px; }
+
+    /* Machine */
+    .machine {
+      width: 220px;
+      height: 220px;
+    }
+    .ring-1 { width: 268px; height: 268px; top: -24px; left: -24px; }
+    .ring-2 { width: 316px; height: 316px; top: -48px; left: -48px; }
+
+    .machine-wrapper { margin-bottom: 24px; }
+
+    #draw-btn {
+      padding: 14px 36px;
+      font-size: 16px;
+    }
+    #reset-btn {
+      padding: 12px 20px;
+      font-size: 13px;
+    }
+
+    .result-card {
+      padding: 20px 28px;
+    }
+    .result-card .r-emoji { font-size: 44px; }
+    .result-card .r-name { font-size: 18px; }
+
+    #history-section {
+      padding: 20px 16px;
+      border-radius: 12px;
+    }
+    #result-area { margin-bottom: 28px; }
+  }
+
+  /* ===== RWD — MOBILE (≤480px) ===== */
+  @media (max-width: 480px) {
+    .container {
+      padding: 20px 12px 40px;
+    }
+
+    header {
+      margin-bottom: 24px;
+    }
+    header .tag {
+      font-size: 10px;
+      letter-spacing: 2px;
+      padding: 3px 10px;
+    }
+    header p { font-size: 12px; }
+
+    .section-title {
+      font-size: 10px;
+      letter-spacing: 2px;
+    }
+
+    #inventory-panel {
+      padding: 16px 12px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    .gift-tag {
+      padding: 6px 9px;
+      border-radius: 8px;
+    }
+    .gift-tag .emoji { font-size: 16px; }
+    .gift-tag .name { font-size: 11px; }
+
+    .add-gift-form {
+      grid-template-columns: 60px 1fr;
+      grid-template-rows: auto auto auto;
+    }
+    #inp-emoji { width: 100%; }
+    #inp-name  { grid-column: 2 / 3; }
+    #inp-qty   { grid-column: 1 / 2; width: 100%; }
+    .add-gift-form .btn-accent { grid-column: 2 / 3; grid-row: 2; }
+    .add-gift-form .btn-ghost  { grid-column: 1 / 3; grid-row: 3; font-size: 13px; }
+
+    /* Machine smaller */
+    .machine {
+      width: 180px;
+      height: 180px;
+    }
+    .slot-item .s-emoji { font-size: 32px; }
+    .slot-item .s-name  { font-size: 11px; max-width: 130px; }
+    .machine-label { font-size: 9px; }
+
+    .ring-1 { width: 220px; height: 220px; top: -20px; left: -20px; }
+    .ring-2 { width: 260px; height: 260px; top: -40px; left: -40px; }
+
+    .machine-wrapper { margin-bottom: 20px; }
+
+    #lottery-section { margin-bottom: 28px; }
+
+    .draw-btn-wrap { gap: 8px; }
+    #draw-btn {
+      padding: 13px 28px;
+      font-size: 15px;
+      width: 100%;
+      max-width: 280px;
+    }
+    #reset-btn {
+      padding: 11px 16px;
+      font-size: 12px;
+      width: 100%;
+      max-width: 280px;
+    }
+
+    .result-card {
+      padding: 16px 20px;
+      border-radius: 12px;
+      width: 100%;
+    }
+    .result-card .r-emoji { font-size: 40px; }
+    .result-card .r-name { font-size: 16px; }
+    .result-card .r-remaining { font-size: 11px; }
+
+    .no-gift-card {
+      padding: 16px 20px;
+      width: 100%;
+    }
+    .no-gift-card .ng-emoji { font-size: 32px; }
+    .no-gift-card .ng-text { font-size: 14px; }
+
+    #result-area {
+      margin-bottom: 20px;
+      padding: 0 4px;
+    }
+
+    #history-section {
+      padding: 16px 12px;
+      border-radius: 10px;
+    }
+    #history-list { max-height: 220px; }
+    .history-item { padding: 8px 10px; gap: 8px; }
+    .history-item .h-emoji { font-size: 16px; }
+    .history-item .h-name { font-size: 12px; }
+    .history-item .h-time { font-size: 9px; }
+
+    /* Ensure result card fills width on mobile */
+    #result-area { align-items: stretch; }
+    .result-card, .no-gift-card { width: 100%; max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<div class="container">
+  <!-- Header -->
+  <header>
+    <div class="tag">✦ Marketing Event</div>
+    <h1>活動抽獎系統</h1>
+    <p>設定禮品庫存，開始抽獎！每次抽獎自動扣除庫存</p>
+  </header>
+
+  <!-- Inventory Panel -->
+  <div id="inventory-panel">
+    <div class="section-title">禮品庫存設定</div>
+    <div id="gifts-list"></div>
+    <div class="add-gift-form">
+      <input type="text" id="inp-emoji" placeholder="🎁" maxlength="2">
+      <input type="text" id="inp-name" placeholder="禮品名稱（如：便利貼）">
+      <input type="number" id="inp-qty" placeholder="數量" min="1" max="999">
+      <button class="btn btn-accent" onclick="addGift()">＋ 新增</button>
+      <button class="btn btn-ghost" onclick="loadDefaults()">載入範例</button>
+    </div>
+  </div>
+
+  <!-- Lottery Machine -->
+  <div id="lottery-section">
+    <div class="section-title">抽獎機</div>
+
+    <div class="machine-wrapper">
+      <div class="ring ring-1"></div>
+      <div class="ring ring-2"></div>
+      <div class="machine" id="machine">
+        <div class="machine-inner">
+          <div class="machine-slots">
+            <div class="slot-track" id="slot-track">
+              <div class="slot-item">
+                <div class="s-emoji">🎰</div>
+                <div class="s-name">等待抽獎</div>
+              </div>
+            </div>
+          </div>
+          <div class="machine-label">LUCKY DRAW</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="draw-btn-wrap">
+      <button id="draw-btn" onclick="draw()">🎯 開始抽獎</button>
+      <button id="reset-btn" onclick="resetAll()">↺ 重置</button>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div id="result-area"></div>
+
+  <!-- History -->
+  <div id="history-section">
+    <div class="section-title">抽獎紀錄</div>
+    <div id="history-list">
+      <div class="empty-history">尚無抽獎紀錄</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+let gifts = [];
+let history = [];
+let isDrawing = false;
+let drawCount = 0;
+
+// ===== INIT DEFAULTS =====
+function loadDefaults() {
+  gifts = [
+    { id: Date.now() + 1, emoji: '📝', name: '便利貼', qty: 5, originalQty: 5 },
+    { id: Date.now() + 2, emoji: '🧊', name: '杯墊', qty: 5, originalQty: 5 },
+  ];
+  renderGifts();
+}
+
+function addGift() {
+  const emoji = document.getElementById('inp-emoji').value.trim() || '🎁';
+  const name = document.getElementById('inp-name').value.trim();
+  const qty = parseInt(document.getElementById('inp-qty').value);
+
+  if (!name) { shake(document.getElementById('inp-name')); return; }
+  if (!qty || qty < 1) { shake(document.getElementById('inp-qty')); return; }
+
+  gifts.push({ id: Date.now(), emoji, name, qty, originalQty: qty });
+  document.getElementById('inp-emoji').value = '';
+  document.getElementById('inp-name').value = '';
+  document.getElementById('inp-qty').value = '';
+  renderGifts();
+}
+
+function removeGift(id) {
+  gifts = gifts.filter(g => g.id !== id);
+  renderGifts();
+}
+
+function renderGifts() {
+  const list = document.getElementById('gifts-list');
+  if (gifts.length === 0) {
+    list.innerHTML = '<span style="color:var(--muted);font-size:14px">尚未設定任何禮品</span>';
+    return;
+  }
+  list.innerHTML = gifts.map(g => `
+    <div class="gift-tag ${g.qty === 0 ? 'zero' : ''}">
+      <span class="emoji">${g.emoji}</span>
+      <div class="info">
+        <span class="name">${g.name}</span>
+        <span class="stock ${g.qty <= 1 ? 'low' : ''}">庫存 ${g.qty} / ${g.originalQty}</span>
+      </div>
+      <button class="remove-btn" onclick="removeGift(${g.id})">✕</button>
+    </div>
+  `).join('');
+}
+
+// ===== DRAW =====
+function draw() {
+  if (isDrawing) return;
+
+  const available = gifts.filter(g => g.qty > 0);
+  if (available.length === 0) {
+    showNoGift();
+    return;
+  }
+
+  isDrawing = true;
+  document.getElementById('draw-btn').disabled = true;
+  drawCount++;
+
+  // Pick winner
+  const winner = available[Math.floor(Math.random() * available.length)];
+
+  // Slot animation
+  spinSlots(available, winner, () => {
+    // Deduct
+    const giftRef = gifts.find(g => g.id === winner.id);
+    giftRef.qty--;
+    renderGifts();
+
+    // Show result
+    showResult(winner, giftRef.qty);
+
+    // Add to history
+    addHistory(winner, drawCount);
+
+    // Confetti
+    launchConfetti();
+
+    isDrawing = false;
+    document.getElementById('draw-btn').disabled = false;
+  });
+}
+
+function spinSlots(available, winner, callback) {
+  const machine = document.getElementById('machine');
+  const track = document.getElementById('slot-track');
+  machine.classList.add('spinning');
+
+  // Build spin list: random items + winner at end
+  const spinItems = [];
+  const totalFrames = 18;
+  for (let i = 0; i < totalFrames; i++) {
+    const g = available[Math.floor(Math.random() * available.length)];
+    spinItems.push(g);
+  }
+  spinItems.push(winner);
+
+  let idx = 0;
+  const itemH = 80;
+
+  function nextFrame() {
+    if (idx >= spinItems.length) {
+      machine.classList.remove('spinning');
+      machine.style.animation = '';
+      callback();
+      return;
+    }
+
+    const g = spinItems[idx];
+    track.innerHTML = `
+      <div class="slot-item">
+        <div class="s-emoji">${g.emoji}</div>
+        <div class="s-name">${g.name}</div>
+      </div>
+    `;
+
+    idx++;
+    const delay = idx < 8 ? 60 : idx < 14 ? 100 : idx < 18 ? 160 : 280;
+    setTimeout(nextFrame, delay);
+  }
+  nextFrame();
+}
+
+function showResult(gift, remaining) {
+  document.getElementById('result-area').innerHTML = `
+    <div class="result-card">
+      <div class="r-label">🎊 恭喜獲得</div>
+      <div class="r-emoji">${gift.emoji}</div>
+      <div class="r-name">${gift.name}</div>
+      <div class="r-remaining">剩餘庫存：${remaining} 份</div>
+    </div>
+  `;
+}
+
+function showNoGift() {
+  document.getElementById('result-area').innerHTML = `
+    <div class="no-gift-card">
+      <div class="ng-emoji">😢</div>
+      <div class="ng-text">所有禮品已抽完！</div>
+    </div>
+  `;
+  shake(document.getElementById('machine'));
+}
+
+function addHistory(gift, count) {
+  const list = document.getElementById('history-list');
+  const now = new Date();
+  const time = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+
+  // Remove empty state
+  const empty = list.querySelector('.empty-history');
+  if (empty) empty.remove();
+
+  const item = document.createElement('div');
+  item.className = 'history-item';
+  item.innerHTML = `
+    <span class="h-num">#${count}</span>
+    <span class="h-emoji">${gift.emoji}</span>
+    <span class="h-name">${gift.name}</span>
+    <span class="h-time">${time}</span>
+  `;
+  list.insertBefore(item, list.firstChild);
+}
+
+// ===== RESET =====
+function resetAll() {
+  if (!confirm('確定要重置所有庫存和紀錄嗎？')) return;
+  gifts.forEach(g => g.qty = g.originalQty);
+  history = [];
+  drawCount = 0;
+  document.getElementById('result-area').innerHTML = '';
+  document.getElementById('history-list').innerHTML = '<div class="empty-history">尚無抽獎紀錄</div>';
+  document.getElementById('slot-track').innerHTML = `
+    <div class="slot-item">
+      <div class="s-emoji">🎰</div>
+      <div class="s-name">等待抽獎</div>
+    </div>
+  `;
+  renderGifts();
+}
+
+// ===== UTILS =====
+function shake(el) {
+  el.style.animation = 'shake 0.4s ease';
+  el.addEventListener('animationend', () => el.style.animation = '', { once: true });
+}
+
+// Enter key to add gift
+document.getElementById('inp-qty').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addGift();
+});
+document.getElementById('inp-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addGift();
+});
+
+// ===== CONFETTI =====
+function launchConfetti() {
+  const colors = ['#00DC87','#00b8d4','#ff6b6b','#a8ff78','#00f5c4','#b2fef7'];
+  for (let i = 0; i < 50; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `
+      left: ${Math.random() * 100}vw;
+      top: -10px;
+      background: ${colors[Math.floor(Math.random() * colors.length)]};
+      width: ${4 + Math.random() * 8}px;
+      height: ${4 + Math.random() * 8}px;
+      border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+      animation-duration: ${1.5 + Math.random() * 2}s;
+      animation-delay: ${Math.random() * 0.5}s;
+    `;
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+}
+
+// ===== PARTICLES =====
+(function() {
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let dots = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  for (let i = 0; i < 60; i++) {
+    dots.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.5 + 0.5,
+      dx: (Math.random() - 0.5) * 0.3,
+      dy: (Math.random() - 0.5) * 0.3,
+      alpha: Math.random() * 0.4 + 0.1,
+    });
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    dots.forEach(d => {
+      d.x += d.dx; d.y += d.dy;
+      if (d.x < 0) d.x = canvas.width;
+      if (d.x > canvas.width) d.x = 0;
+      if (d.y < 0) d.y = canvas.height;
+      if (d.y > canvas.height) d.y = 0;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(0,220,135,${d.alpha})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// Init
+loadDefaults();
+</script>
+</body>
+</html>
